@@ -11,6 +11,10 @@ pyspark==4.3.0
 pandas==3.1.1
 pyarrow==26.0.1
 
+# Modelos (Ridge, búsqueda de hiperparámetros, métricas y XGBoost)
+scikit-learn==1.9.1
+xgboost==3.4.1
+
 # Notebooks y gráficos
 ipykernel==7.4.0
 matplotlib==3.11.2
