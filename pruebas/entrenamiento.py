@@ -1,21 +1,4 @@
-"""
-Entrenamiento y evaluación de los modelos.
 
-Lee data/features/dataset y compara 5 configuraciones:
-  1. Referencia: precio de ayer a la misma hora
-  2. Ridge con todas las variables
-  3. XGBoost con calendario + retardos
-  4. XGBoost con calendario + retardos + meteorología
-  5. XGBoost con calendario + retardos + meteorología + previsiones de REE
-
-División temporal: entrenamiento hasta el 30/06/2026, prueba del 01/07 al 31/10/2026.
-
-Resultados en data/results/:
-  metricas.csv, predicciones.parquet, importancia_variables.csv, modelo_xgb.json
-
-Uso (desde cualquier carpeta):
-    python src/entrenar.py
-"""
 
 from pathlib import Path
 
@@ -29,7 +12,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBRegressor
 
-# --- Configuración -----------------------------------------------------------
+#Configuración
 
 RAIZ = Path(__file__).resolve().parent.parent
 FEATURES = RAIZ / "data" / "features" / "dataset"
@@ -52,18 +35,18 @@ CONJUNTOS = {
 TODAS = CONJUNTOS["+ previsiones REE"]
 
 
-# --- Datos -------------------------------------------------------------------
+#Datos
 
 def cargar_datos():
     df = pd.read_parquet(FEATURES).sort_values("hora_utc").reset_index(drop=True)
     if df["hora_utc"].dt.tz is None:
         df["hora_utc"] = df["hora_utc"].dt.tz_localize("UTC")
 
-    # Huecos sueltos en las previsiones: interpolación lineal (máx. 3 horas seguidas)
+   
     df[PREVISIONES] = df[PREVISIONES].interpolate(limit=3)
 
     antes = len(df)
-    df = df.dropna(subset=[OBJETIVO] + TODAS)   # precio sin dato y primeras 168 h
+    df = df.dropna(subset=[OBJETIVO] + TODAS)   
     print(f"Filas utilizables: {len(df)} de {antes}")
 
     entreno = df[df["hora_utc"] < INICIO_PRUEBA]
@@ -84,10 +67,10 @@ def metricas(nombre, variables, real, pred):
     }
 
 
-# --- Modelos -----------------------------------------------------------------
+#Modelos
 
 def crear_ridge():
-    # Las variables de calendario son categorías: la hora 23 no es "23 veces" la hora 1
+    
     categoricas = ["hora_local", "dia_semana", "mes"]
     numericas = [c for c in TODAS if c not in categoricas]
     preparacion = ColumnTransformer([
@@ -110,7 +93,7 @@ def ajustar_xgboost(X, y):
             "min_child_weight": [1, 5, 10],
         },
         n_iter=20,
-        cv=TimeSeriesSplit(n_splits=4),   # cada pliegue valida con datos posteriores
+        cv=TimeSeriesSplit(n_splits=4),   
         scoring="neg_mean_absolute_error",
         random_state=SEMILLA,
         verbose=0,
@@ -121,7 +104,7 @@ def ajustar_xgboost(X, y):
     return busqueda.best_params_
 
 
-# --- Ejecución ---------------------------------------------------------------
+#Ejecución
 
 if __name__ == "__main__":
     RESULTADOS.mkdir(parents=True, exist_ok=True)
@@ -142,8 +125,7 @@ if __name__ == "__main__":
     resultados.append(metricas("Ridge", "todas", y_prueba, pred))
     predicciones["pred_ridge"] = pred
 
-    # 3-5. XGBoost: hiperparámetros ajustados una vez con todas las variables
-    # y reutilizados en los tres conjuntos, para que la comparación sea justa
+    # 3-5. XGBoost
     print("\nAjustando XGBoost (puede tardar unos minutos)...")
     params = ajustar_xgboost(entreno[TODAS], y_entreno)
 

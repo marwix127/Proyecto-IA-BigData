@@ -1,13 +1,8 @@
 """
 Diagnóstico de los resultados del modelo.
-
-Responde a tres preguntas:
   1. ¿Cambia el nivel del precio entre entrenamiento y prueba?
   2. ¿Alguna variable cambia de escala o comportamiento con el tiempo?
   3. ¿Los modelos tienen sesgo (se quedan siempre cortos o largos) y en qué meses fallan?
-
-Uso (desde cualquier carpeta, después de entrenar.py):
-    python src/diagnostico.py
 """
 
 from pathlib import Path
