@@ -1,4 +1,7 @@
+"""
+Descarga de datos históricos a data/raw/ (respuestas JSON tal cual).
 
+"""
 
 import calendar
 import json
@@ -10,7 +13,7 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
-# --- Configuración -----------------------------------------------------------
+#Configuración
 
 RAIZ = Path(__file__).resolve().parent.parent   # raíz del repositorio
 RAW = RAIZ / "data" / "raw"
@@ -27,26 +30,26 @@ ESIOS_HEADERS = {
     "x-api-key": ESIOS_TOKEN,
 }
 
-# id del indicador -> (nombre del fichero, filtro de zona en la petición)
+
 ESIOS_INDICADORES = {
-    600: ("precio", 3),               # 3 = España
-    460: ("prevision_demanda", None), # peninsulares: sin filtro, se filtra al cargar
+    600: ("precio", 3),               
+    460: ("prevision_demanda", None),
     541: ("prevision_eolica", None),
     542: ("prevision_solar", None),
 }
 
-# grupo de puntos.json -> variable horaria de Open-Meteo
+# grupo de config/ciudades.json -> variable horaria de Open-Meteo
 OPENMETEO_VARIABLES = {
     "temperatura": "temperature_2m",
     "viento": "wind_speed_100m",
     "solar": "shortwave_radiation",
 }
 
-PAUSA = 1.0       # segundos entre peticiones, para no saturar las APIs
+PAUSA = 1.0      
 REINTENTOS = 3
 
 
-# --- Utilidades --------------------------------------------------------------
+#Utilidades
 
 def pedir(url, params, headers=None):
     """GET con reintentos. Devuelve el JSON o lanza el último error."""
@@ -76,11 +79,11 @@ def meses(inicio, fin):
         a, m = (a + 1, 1) if m == 12 else (a, m + 1)
 
 
-# --- ESIOS -------------------------------------------------------------------
+#ESIOS
 
 def descargar_esios():
     if not ESIOS_TOKEN:
-        raise SystemExit("Falta ESIOS_TOKEN en el fichero .env")
+        raise SystemExit("Falta ESIOS_API_KEY en el fichero .env")
 
     for id_ind, (nombre, geo) in ESIOS_INDICADORES.items():
         print(f"\nESIOS {id_ind} ({nombre})")
@@ -110,8 +113,7 @@ def descargar_esios():
             time.sleep(PAUSA)
 
 
-# --- Open-Meteo --------------------------------------------------------------
-
+#Open-Meteo
 def descargar_openmeteo():
     with open(RAIZ / "config" / "ciudades.json", encoding="utf-8") as f:
         puntos = json.load(f)["puntos"]

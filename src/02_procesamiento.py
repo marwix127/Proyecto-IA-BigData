@@ -5,15 +5,13 @@ raw (JSON de ESIOS y Open-Meteo)
   -> clean    : una fila por hora UTC con precio, previsiones y meteorología
   -> features : clean + variables de calendario y retardos del precio
 
-Uso (desde cualquier carpeta):
-    python src/procesar.py
 """
 
 from pathlib import Path
 
 from pyspark.sql import SparkSession, functions as F, Window
 
-# --- Configuración -----------------------------------------------------------
+#Configuración
 
 RAIZ = Path(__file__).resolve().parent.parent
 RAW = RAIZ / "data" / "raw"
@@ -23,7 +21,7 @@ FEATURES = RAIZ / "data" / "features" / "dataset"
 INICIO = "2024-01-01 00:00:00"
 FIN = "2026-10-31 23:00:00"
 
-# Fecha desde la que la previsión de demanda (460) incluye el autoconsumo
+
 FECHA_AUTOCONSUMO = "2025-12-11 00:00:00"
 
 spark = (
@@ -37,7 +35,7 @@ spark = (
 spark.sparkContext.setLogLevel("ERROR")
 
 
-# --- Lectura de ESIOS --------------------------------------------------------
+#Lectura de ESIOS
 
 def leer_esios(nombre, columna, zona=None):
     """Lee todos los meses de un indicador y devuelve (hora_utc, columna)."""
@@ -62,14 +60,14 @@ def leer_esios(nombre, columna, zona=None):
     )
 
 
-# --- Lectura de Open-Meteo ---------------------------------------------------
+#Lectura de Open-Meteo
 
 def leer_openmeteo(grupo, variable, columna):
     """Lee todos los años de un grupo y devuelve la media de sus puntos por hora."""
-    # Solo ficheros anuales (grupo_2024.json...), no los de prueba mensuales
+    
     ruta = str(RAW / "openmeteo" / f"{grupo}_[0-9][0-9][0-9][0-9].json")
     df = (
-        spark.read.option("multiLine", True).json(ruta)   # una fila por punto
+        spark.read.option("multiLine", True).json(ruta)   
         .select(
             F.col("hourly.time").alias("t"),
             F.col(f"hourly.{variable}").alias("v"),
@@ -86,10 +84,10 @@ def leer_openmeteo(grupo, variable, columna):
     return df.groupBy("hora_utc").agg(F.avg("valor").alias(columna))
 
 
-# --- Capa clean --------------------------------------------------------------
+#Capa clean
 
 def construir_clean():
-    # Todas las horas esperadas: si a una fuente le falta una hora, saldrá como nulo
+   
     horas = spark.sql(f"""
         SELECT explode(sequence(
             to_timestamp('{INICIO}'), to_timestamp('{FIN}'), interval 1 hour
@@ -132,30 +130,29 @@ def controles_calidad(df):
     print(f"Radiación negativa: {df.filter(F.col('radiacion_media') < 0).count()}")
 
 
-# --- Capa features -----------------------------------------------------------
+#Capa features
 
 def construir_features(df):
-    # El consumo sigue la hora local, así que el calendario se calcula en hora de Madrid
+    
     local = F.from_utc_timestamp("hora_utc", "Europe/Madrid")
-    orden = Window.orderBy("hora_utc")   # aviso de "una sola partición": normal con este volumen
+    orden = Window.orderBy("hora_utc")   
 
     return (
         df.withColumn("hora_local", F.hour(local))
-        .withColumn("dia_semana", F.dayofweek(local))   # 1 = domingo, 7 = sábado
+        .withColumn("dia_semana", F.dayofweek(local))   
         .withColumn("mes", F.month(local))
         .withColumn("es_finde", F.dayofweek(local).isin(1, 7).cast("int"))
         .withColumn(
             "incluye_autoconsumo",
             (F.col("hora_utc") >= F.to_timestamp(F.lit(FECHA_AUTOCONSUMO))).cast("int"),
         )
-        # Precio de la misma hora el día anterior y la semana anterior:
-        # ya se conocen cuando se predice el día siguiente
+       
         .withColumn("precio_lag_24", F.lag("precio", 24).over(orden))
         .withColumn("precio_lag_168", F.lag("precio", 168).over(orden))
     )
 
 
-# --- Ejecución ---------------------------------------------------------------
+# Ejecución 
 
 if __name__ == "__main__":
     clean = construir_clean().cache()

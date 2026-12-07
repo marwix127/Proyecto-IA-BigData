@@ -8,20 +8,6 @@ Lee data/features/dataset y compara 5 configuraciones:
   4. XGBoost con calendario + retardos + meteorología
   5. XGBoost con calendario + retardos + meteorología + previsiones de REE
 
-Periodo de prueba: del 01/07/2026 al 31/10/2026.
-
-Dos formas de entrenar (variable MODO):
-  - "fijo":         se entrena una vez con todo hasta el 30/06/2026 y se predicen los 4 meses.
-  - "walk_forward": se reentrena cada mes con todo lo anterior. Para predecir agosto se
-                    entrena hasta el 31/07, para septiembre hasta el 31/08, etc.
-                    Es como se usaría el modelo en la realidad.
-
-Resultados en data/results/:
-  metricas.csv, metricas_por_mes.csv, predicciones.parquet,
-  importancia_variables.csv, modelo_xgb.json
-
-Uso (desde cualquier carpeta):
-    python src/entrenar.py
 """
 
 from pathlib import Path
@@ -36,17 +22,17 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBRegressor
 
-# --- Configuración -----------------------------------------------------------
+#Configuración
 
 RAIZ = Path(__file__).resolve().parent.parent
 FEATURES = RAIZ / "data" / "features" / "dataset"
 RESULTADOS = RAIZ / "data" / "results"
 
-MODO = "walk_forward"          # "walk_forward" o "fijo"
-PREDECIR_DESVIACION = True     # aprender precio - precio_media_7d
+MODO = "walk_forward"         
+PREDECIR_DESVIACION = True    
 
 INICIO_PRUEBA = pd.Timestamp("2025-11-01", tz="UTC")
-FIN_PRUEBA = pd.Timestamp("2026-11-01", tz="UTC")   # exclusivo
+FIN_PRUEBA = pd.Timestamp("2026-11-01", tz="UTC")  
 OBJETIVO = "precio"
 SEMILLA = 42
 
@@ -62,7 +48,7 @@ CONJUNTOS = {
 }
 TODAS = CONJUNTOS["+ previsiones REE"]
 
-# Nombre de la columna de predicción de cada configuración
+
 MODELOS = {
     "pred_referencia": ("Referencia (precio de ayer)", "precio_lag_24"),
     "pred_ridge": ("Ridge", "todas"),
@@ -77,7 +63,7 @@ COLUMNA_XGB = {
 }
 
 
-# --- Datos -------------------------------------------------------------------
+#Datos
 
 def cargar_datos():
     df = pd.read_parquet(FEATURES).sort_values("hora_utc").reset_index(drop=True)
@@ -118,10 +104,10 @@ def metricas(real, pred):
             round(float(np.mean(pred - real)), 2))
 
 
-# --- Modelos -----------------------------------------------------------------
+#Modelos
 
 def crear_ridge():
-    # Las variables de calendario son categorías: la hora 23 no es "23 veces" la hora 1
+   
     categoricas = ["hora_local", "dia_semana", "mes"]
     numericas = [c for c in TODAS if c not in categoricas]
     preparacion = ColumnTransformer([
@@ -176,7 +162,7 @@ def predecir_bloque(entreno, prueba, params):
     return salida, modelo_final
 
 
-# --- Ejecución ---------------------------------------------------------------
+#Ejecución
 
 if __name__ == "__main__":
     RESULTADOS.mkdir(parents=True, exist_ok=True)
@@ -184,9 +170,6 @@ if __name__ == "__main__":
     print(f"Modo: {MODO} | objetivo: "
           f"{'desviación respecto a la media de 7 días' if PREDECIR_DESVIACION else 'precio absoluto'}")
 
-    # Hiperparámetros: se ajustan una vez con los datos anteriores a la prueba
-    # y se reutilizan en todos los reentrenamientos (es lo más rápido y evita
-    # usar información del periodo de prueba)
     print("\nAjustando XGBoost (puede tardar unos minutos)...")
     inicial = df[df["hora_utc"] < INICIO_PRUEBA]
     y_inicial, _ = objetivo_y_nivel(inicial, inicial)
@@ -203,7 +186,7 @@ if __name__ == "__main__":
 
     predicciones = pd.concat(bloques, ignore_index=True)
 
-    # Métricas globales
+  
     filas = []
     for col, (modelo, variables) in MODELOS.items():
         mae, rmse, sesgo = metricas(predicciones[OBJETIVO], predicciones[col])
@@ -211,14 +194,14 @@ if __name__ == "__main__":
                       "MAE": mae, "RMSE": rmse, "sesgo": sesgo})
     tabla = pd.DataFrame(filas)
 
-    # Métricas por mes (MAE)
+  
     mes = predicciones["hora_utc"].dt.strftime("%Y-%m")
     por_mes = pd.DataFrame({
         col: (predicciones[col] - predicciones[OBJETIVO]).abs().groupby(mes).mean()
         for col in MODELOS
     }).round(1)
 
-    # Importancia de variables del último XGBoost completo entrenado
+   
     importancia = (
         pd.DataFrame({"variable": TODAS, "importancia": modelo_final.feature_importances_})
         .sort_values("importancia", ascending=False)

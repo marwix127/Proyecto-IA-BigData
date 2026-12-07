@@ -7,11 +7,6 @@ Ficheros (CSV con ; y coma decimal, para Power BI en español):
   importancia.csv       importancia de variables del XGBoost completo
   metricas.csv          tabla final de MAE, RMSE y sesgo (copia de data/results)
 
-Las fechas se exportan en hora de Madrid y sin zona horaria, que es como
-las entiende Power BI.
-
-Uso (después de entrenar.py):
-    python src/exportar_dashboard.py
 """
 
 from pathlib import Path
@@ -30,7 +25,7 @@ NOMBRES = {
     "pred_xgb_meteo": "XGBoost · + meteorología",
     "pred_xgboost": "XGBoost · completo",
 }
-# Orden en el que aparecerán los modelos en los gráficos
+
 ORDEN = {nombre: i for i, nombre in enumerate(NOMBRES.values(), start=1)}
 
 NOMBRES_VARIABLES = {
@@ -67,7 +62,7 @@ if __name__ == "__main__":
     SALIDA.mkdir(parents=True, exist_ok=True)
     print(f"Exportando a {SALIDA}")
 
-    # Predicciones en formato largo: facilita filtrar por modelo en Power BI
+    # Predicciones en formato largo
     pred = pd.read_parquet(RESULTADOS / "predicciones.parquet")
     pred["fecha_hora"] = a_hora_local(pred["hora_utc"])
     largo = pred.melt(
@@ -88,7 +83,7 @@ if __name__ == "__main__":
         {"precio_real": 2, "prediccion": 2, "error": 2, "error_abs": 2})
     guardar(largo, "predicciones.csv")
 
-    # Histórico completo con las variables, para la vista de contexto y la curva de pato
+    # Histórico 
     hist = pd.read_parquet(FEATURES)
     hist["fecha_hora"] = a_hora_local(hist["hora_utc"])
     hist["fecha"] = hist["fecha_hora"].dt.date
@@ -97,10 +92,10 @@ if __name__ == "__main__":
     hist = hist[["fecha_hora", "fecha", "hora", "mes", "precio", "demanda_prev",
                  "eolica_prev", "solar_prev", "temp_media", "viento_medio",
                  "radiacion_media"]]
-    hist = hist.round({c: 2 for c in hist.columns if hist[c].dtype.kind == "f"})
+    hist = hist.round({c: 4 for c in hist.columns if hist[c].dtype.kind == "f"})
     guardar(hist, "historico.csv")
 
-    # Importancia de variables con nombres legibles
+   
     imp = pd.read_csv(RESULTADOS / "importancia_variables.csv")
     imp["variable"] = imp["variable"].map(NOMBRES_VARIABLES).fillna(imp["variable"])
     imp["importancia"] = (imp["importancia"] * 100).round(1)   # en %

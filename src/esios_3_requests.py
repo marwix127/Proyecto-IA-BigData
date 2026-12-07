@@ -1,3 +1,4 @@
+
 import os
 import json
 from pathlib import Path
@@ -33,7 +34,7 @@ for id_ind, nombre in INDICADORES.items():
         "end_date": FIN,
         "time_trunc": "hour",
         "time_agg": "average",
-        # sin geo_ids: comprobamos abajo qué zonas llegan
+        
     }
     r = requests.get(f"https://api.esios.ree.es/indicators/{id_ind}",
                      headers=HEADERS, params=params)
