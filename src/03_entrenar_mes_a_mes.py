@@ -70,11 +70,10 @@ def cargar_datos():
     if df["hora_utc"].dt.tz is None:
         df["hora_utc"] = df["hora_utc"].dt.tz_localize("UTC")
 
-    # Huecos sueltos en las previsiones: interpolación lineal (máx. 3 horas seguidas)
+    
     df[PREVISIONES] = df[PREVISIONES].interpolate(limit=3)
 
-    # Nivel reciente: media de las 168 h que terminan 24 h antes (ya conocidas al
-    # predecir el día siguiente). Se calcula antes de quitar filas.
+    
     df["precio_media_7d"] = df[OBJETIVO].shift(24).rolling(168, min_periods=150).mean()
 
     antes = len(df)
@@ -85,7 +84,7 @@ def cargar_datos():
 
 
 def periodos_prueba():
-    """Lista de (inicio, fin) de cada bloque que se predice."""
+    """Lista de (inicio, fin) de cada bloque."""
     if MODO == "fijo":
         return [(INICIO_PRUEBA, FIN_PRUEBA)]
     inicios = pd.date_range(INICIO_PRUEBA, FIN_PRUEBA, freq="MS", inclusive="left")
@@ -118,7 +117,7 @@ def crear_ridge():
 
 
 def ajustar_xgboost(X, y):
-    """Busca hiperparámetros con validación temporal sobre el entrenamiento inicial."""
+   
     busqueda = RandomizedSearchCV(
         XGBRegressor(objective="reg:squarederror", random_state=SEMILLA, n_jobs=-1),
         param_distributions={

@@ -28,7 +28,7 @@ spark = (
     SparkSession.builder
     .appName("tfm-precio-electricidad")
     .master("local[*]")
-    .config("spark.sql.session.timeZone", "UTC")   # todo el pipeline en UTC
+    .config("spark.sql.session.timeZone", "UTC")   
     .config("spark.ui.showConsoleProgress", "false")
     .getOrCreate()
 )

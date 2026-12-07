@@ -6,7 +6,6 @@ Ficheros (CSV con ; y coma decimal, para Power BI en español):
   historico.csv         una fila por hora con precio y variables (ene 2024 - oct 2026)
   importancia.csv       importancia de variables del XGBoost completo
   metricas.csv          tabla final de MAE, RMSE y sesgo (copia de data/results)
-
 """
 
 from pathlib import Path

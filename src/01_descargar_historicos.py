@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 
 #Configuración
 
-RAIZ = Path(__file__).resolve().parent.parent   # raíz del repositorio
+RAIZ = Path(__file__).resolve().parent.parent   
 RAW = RAIZ / "data" / "raw"
 
 INICIO = date(2024, 1, 1)
@@ -72,7 +72,7 @@ def guardar(data, fichero):
 
 
 def meses(inicio, fin):
-    """Genera (año, mes) desde inicio hasta fin, ambos incluidos."""
+    """Genera (año, mes) de inicio a fin"""
     a, m = inicio.year, inicio.month
     while (a, m) <= (fin.year, fin.month):
         yield a, m
@@ -138,7 +138,7 @@ def descargar_openmeteo():
                 "timezone": "GMT",
             }
             data = pedir("https://archive-api.open-meteo.com/v1/archive", params)
-            if isinstance(data, dict):   # un solo punto -> lista de uno
+            if isinstance(data, dict):   
                 data = [data]
             guardar(data, fichero)
 
